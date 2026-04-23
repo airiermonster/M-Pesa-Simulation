@@ -34,29 +34,7 @@ void sendMoney(UserData &userData) {
     getline(cin, recipientName);
 
     // Calculate fees based on amount
-    double mpesaFee = 0.0;
-    if (amount <= 1000) {
-        mpesaFee = 30.0;
-    } else if (amount <= 5000) {
-        mpesaFee = 50.0;
-    } else if (amount <= 10000) {
-        mpesaFee = 100.0;
-    } else if (amount <= 20000) {
-        mpesaFee = 200.0;
-    } else if (amount <= 50000) {
-        mpesaFee = 400.0;
-    } else if (amount <= 100000) {
-        mpesaFee = 600.0;
-    } else if (amount <= 300000) {
-        mpesaFee = 1000.0;
-    } else if (amount <= 500000) {
-        mpesaFee = 1500.0;
-    } else if (amount <= 1000000) {
-        mpesaFee = 2000.0;
-    } else {
-        mpesaFee = 2500.0;
-    }
-    
+    double mpesaFee = calculateMpesaFee(amount);
     // Calculate government levy (10% of M-Pesa fee)
     double govLevy = mpesaFee * 0.1;
     double totalFee = mpesaFee + govLevy;
@@ -155,29 +133,8 @@ void withdrawCash(UserData &userData) {
     }
 
     // Calculate fees based on amount
-    double mpesaFee = 0.0;
-    if (amount <= 1000) {
-        mpesaFee = 30.0;
-    } else if (amount <= 5000) {
-        mpesaFee = 50.0;
-    } else if (amount <= 10000) {
-        mpesaFee = 100.0;
-    } else if (amount <= 20000) {
-        mpesaFee = 200.0;
-    } else if (amount <= 50000) {
-        mpesaFee = 400.0;
-    } else if (amount <= 100000) {
-        mpesaFee = 600.0;
-    } else if (amount <= 300000) {
-        mpesaFee = 1000.0;
-    } else if (amount <= 500000) {
-        mpesaFee = 1500.0;
-    } else if (amount <= 1000000) {
-        mpesaFee = 2000.0;
-    } else {
-        mpesaFee = 2500.0;
-    }
-    
+    double mpesaFee = calculateMpesaFee(amount);
+
     // ATM withdrawals have an additional fee
     if (choice == 2) {
         mpesaFee += 200.0; // Additional ATM fee
@@ -285,7 +242,7 @@ void lipaNaMpesa(UserData &userData) {
 }
 
 void billPayment(UserData &userData) {
-    system("cls");
+    clearScreen();
     cout << "\n=== Bill Payment ===" << endl;
     cout << "Your current balance is: " << userData.balance << " TZS" << endl;
     
@@ -389,7 +346,7 @@ void billPayment(UserData &userData) {
 }
 
 void qrPayment(UserData &userData) {
-    system("cls");
+    clearScreen();
     cout << "\n=== QR Code Payment ===" << endl;
     cout << "Your current balance is: " << userData.balance << " TZS" << endl;
     
@@ -514,7 +471,7 @@ void qrPayment(UserData &userData) {
 }
 
 void mobileLoans(UserData &userData) {
-    system("cls");
+    clearScreen();
     cout << "\n=== M-PESA Mobile Loans ===" << endl;
     cout << "Your current balance: " << userData.balance << " TZS" << endl;
     cout << "Your credit score: " << userData.creditScore << "/100" << endl;
@@ -655,31 +612,22 @@ void mobileLoans(UserData &userData) {
         // Process loan
         showProcessing("Processing loan application");
         
-        // Generate current date and due date (30 days from now)
-        string currentDate = getCurrentDateTime().substr(0, 10);
-        
-        // Simple due date calculation (just add 30 to the day)
-        string dueDate = currentDate;
-        int day = stoi(currentDate.substr(8, 2));
-        int month = stoi(currentDate.substr(5, 2));
-        int year = stoi(currentDate.substr(0, 4));
-        
-        day += 30;
-        if (day > 30) { // Simplified, assuming all months have 30 days
-            day -= 30;
-            month++;
-            if (month > 12) {
-                month = 1;
-                year++;
-            }
-        }
-        
-        // Format the due date
+        // Current date (ISO) and due date exactly 30 days later. Using
+        // mktime() correctly handles month rollovers, leap years, and months
+        // with 31 days.
+        string currentDate = getCurrentDate();
+
+        auto nowTp = chrono::system_clock::now();
+        time_t nowTt = chrono::system_clock::to_time_t(nowTp);
+        tm dueTm = *localtime(&nowTt);
+        dueTm.tm_mday += 30;
+        mktime(&dueTm); // normalise fields
+
         stringstream dueDateStream;
-        dueDateStream << year << "-" 
-                     << (month < 10 ? "0" : "") << month << "-"
-                     << (day < 10 ? "0" : "") << day;
-        dueDate = dueDateStream.str();
+        dueDateStream << (dueTm.tm_year + 1900) << "-"
+                      << setfill('0') << setw(2) << (dueTm.tm_mon + 1) << "-"
+                      << setfill('0') << setw(2) << dueTm.tm_mday;
+        string dueDate = dueDateStream.str();
         
         // Update loan data
         userData.currentLoan.amount = totalRepayment;

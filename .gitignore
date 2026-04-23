@@ -1,0 +1,20 @@
+# Compiled binaries
+mpesa_sim
+mpesa_sim.exe
+*.o
+*.obj
+*.exe
+*.out
+
+# User data produced at runtime
+mpesa_data.txt
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
