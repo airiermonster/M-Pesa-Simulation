@@ -5,10 +5,69 @@
 #include <iomanip>
 #include <sstream>
 #include <algorithm>
+#include <cstdlib>
+#include <cstdint>
 
 using namespace std;
 
-void showProcessing(const string &message = "Processing") {
+void clearScreen() {
+#if defined(_WIN32) || defined(_WIN64)
+    std::system("cls");
+#else
+    // ANSI escape sequence works on any VT100-compatible terminal
+    // (Linux, macOS, modern Windows Terminal) without spawning a shell.
+    std::cout << "\033[2J\033[H" << std::flush;
+#endif
+}
+
+// FNV-1a 64-bit with a fixed salt. Not cryptographically secure — the goal is
+// only to keep casual readers of mpesa_data.txt from seeing the PIN directly.
+static uint64_t fnv1a64(const string &s) {
+    uint64_t hash = 1469598103934665603ULL;
+    for (unsigned char c : s) {
+        hash ^= c;
+        hash *= 1099511628211ULL;
+    }
+    return hash;
+}
+
+string hashPin(int pin) {
+    string salted = "mpesa-sim-v1:" + to_string(pin);
+    uint64_t h = fnv1a64(salted);
+    stringstream ss;
+    ss << hex << setw(16) << setfill('0') << h;
+    return ss.str();
+}
+
+bool verifyPinHash(int pin, const string &storedHash) {
+    if (storedHash.empty()) {
+        return false;
+    }
+    // Legacy data files stored the PIN in plaintext as an integer.
+    if (all_of(storedHash.begin(), storedHash.end(), ::isdigit)) {
+        try {
+            return stoi(storedHash) == pin;
+        } catch (...) {
+            return false;
+        }
+    }
+    return hashPin(pin) == storedHash;
+}
+
+double calculateMpesaFee(int amount) {
+    if (amount <= 1000)    return 30.0;
+    if (amount <= 5000)    return 50.0;
+    if (amount <= 10000)   return 100.0;
+    if (amount <= 20000)   return 200.0;
+    if (amount <= 50000)   return 400.0;
+    if (amount <= 100000)  return 600.0;
+    if (amount <= 300000)  return 1000.0;
+    if (amount <= 500000)  return 1500.0;
+    if (amount <= 1000000) return 2000.0;
+    return 2500.0;
+}
+
+void showProcessing(const string &message) {
     cout << message;
     for (int i = 0; i < 3; ++i) {
         cout << ".";
@@ -212,12 +271,25 @@ string getCurrentDateTime() {
     auto now = chrono::system_clock::now();
     time_t currentTime = chrono::system_clock::to_time_t(now);
     tm* ltm = localtime(&currentTime);
-    
+
     stringstream ss;
-    ss << (ltm->tm_mday) << "/" << (ltm->tm_mon + 1) << "/" << (ltm->tm_year - 100)
-       << " at " << setfill('0') << setw(2) << ltm->tm_hour << ":" 
-       << setfill('0') << setw(2) << ltm->tm_min << " " 
-       << (ltm->tm_hour >= 12 ? "PM" : "AM");
-    
+    ss << setfill('0')
+       << setw(2) << ltm->tm_mday << "/"
+       << setw(2) << (ltm->tm_mon + 1) << "/"
+       << (ltm->tm_year + 1900) << " "
+       << setw(2) << ltm->tm_hour << ":"
+       << setw(2) << ltm->tm_min;
+    return ss.str();
+}
+
+string getCurrentDate() {
+    auto now = chrono::system_clock::now();
+    time_t currentTime = chrono::system_clock::to_time_t(now);
+    tm* ltm = localtime(&currentTime);
+
+    stringstream ss;
+    ss << (ltm->tm_year + 1900) << "-"
+       << setfill('0') << setw(2) << (ltm->tm_mon + 1) << "-"
+       << setfill('0') << setw(2) << ltm->tm_mday;
     return ss.str();
 }

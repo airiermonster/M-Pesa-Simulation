@@ -30,7 +30,7 @@ void viewSettings(UserData &userData) {
                 cout << "Enter current PIN: ";
                 int currentPin;
                 cin >> currentPin;
-                if (currentPin == userData.pin) {
+                if (verifyPinHash(currentPin, userData.pinHash)) {
                     cout << "Enter new PIN: ";
                     int newPin;
                     while (!(cin >> newPin) || cin.peek() != '\n' || newPin < 1000 || newPin > 9999) {
@@ -38,7 +38,7 @@ void viewSettings(UserData &userData) {
                         cin.clear();
                         cin.ignore(numeric_limits<streamsize>::max(), '\n');
                     }
-                    userData.pin = newPin;
+                    userData.pinHash = hashPin(newPin);
                     cout << "PIN changed successfully!" << endl;
                 } else {
                     cout << "Incorrect PIN!" << endl;

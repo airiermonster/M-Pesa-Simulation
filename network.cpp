@@ -25,31 +25,34 @@ const unordered_map<string, string> networkMap = {
 };
 
 string formatPhoneNumber(const string &input) {
-    string formatted;
-    
-    if (input.substr(0, 3) == "255") {
-        // For numbers starting with 255, take next 2 digits and add 0
-        formatted = "0" + input.substr(3, 2);
-    } else if (input[0] == '+' && input.substr(1, 3) == "255") {
-        // For numbers starting with +255, take next 2 digits and add 0
-        formatted = "0" + input.substr(4, 2);
-    } else if (input[0] == '0') {
-        // For numbers starting with 0, take first 3 digits
-        formatted = input.substr(0, 3);
-    } else {
-        // For any other format, assume it's the network code directly
-        formatted = "0" + input.substr(0, 2);
+    // "255XXYYYYYY" -> "0XX"
+    if (input.length() >= 5 && input.substr(0, 3) == "255") {
+        return "0" + input.substr(3, 2);
     }
-    
-    return formatted;
+    // "+255XXYYYYYY" -> "0XX"
+    if (input.length() >= 6 && input[0] == '+' && input.substr(1, 3) == "255") {
+        return "0" + input.substr(4, 2);
+    }
+    // "0XXYYYYYY" -> "0XX"
+    if (input.length() >= 3 && input[0] == '0') {
+        return input.substr(0, 3);
+    }
+    // Bare 2-digit network code -> prefix "0"
+    if (input.length() >= 2) {
+        return "0" + input.substr(0, 2);
+    }
+    return "";
 }
 
 string getNetwork(const string &phoneNumber) {
-    if (phoneNumber.empty() || phoneNumber.length() < 3) {
+    if (phoneNumber.length() < 3) {
         return "Invalid Number";
     }
 
     string networkCode = formatPhoneNumber(phoneNumber);
+    if (networkCode.empty()) {
+        return "Invalid Number";
+    }
     auto it = networkMap.find(networkCode);
     return (it != networkMap.end()) ? it->second : "Unknown Network";
 }

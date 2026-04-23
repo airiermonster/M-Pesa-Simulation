@@ -29,7 +29,7 @@ bool verifyPIN(const UserData &userData) {
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
         }
 
-        if (enteredPin == userData.pin) {
+        if (verifyPinHash(enteredPin, userData.pinHash)) {
             return true;
         }
 
@@ -55,25 +55,18 @@ bool recoverPIN(UserData &userData) {
     getline(cin, answer);
     
     if (answer == userData.securityAnswer) {
-        cout << "Answer correct! Your PIN is: " << userData.pin << endl;
-        
-        // Ask if they want to change their PIN
-        cout << "Would you like to change your PIN? (y/n): ";
-        char choice;
-        cin >> choice;
-        
-        if (tolower(choice) == 'y') {
-            cout << "Enter new PIN: ";
-            int newPin;
-            while (!(cin >> newPin) || cin.peek() != '\n' || newPin < 1000 || newPin > 9999) {
-                cout << "Invalid PIN. Please enter a 4-digit number: ";
-                cin.clear();
-                cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            }
-            userData.pin = newPin;
-            cout << "PIN changed successfully!" << endl;
+        cout << "Answer correct. For security, please set a new PIN." << endl;
+
+        cout << "Enter new PIN: ";
+        int newPin;
+        while (!(cin >> newPin) || cin.peek() != '\n' || newPin < 1000 || newPin > 9999) {
+            cout << "Invalid PIN. Please enter a 4-digit number: ";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
         }
-        
+        userData.pinHash = hashPin(newPin);
+        cout << "PIN changed successfully!" << endl;
+
         return true;
     } else {
         cout << "Incorrect answer. PIN recovery failed." << endl;
@@ -119,7 +112,7 @@ int main() {
             } else {
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
             }
-            system("cls");
+            clearScreen();
         }
     } while (choice != 13);
 

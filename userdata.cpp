@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <random>
 #include <ctime>
+#include <algorithm>
 
 using namespace std;
 
@@ -24,7 +25,7 @@ void addTransaction(UserData &userData, const string &transaction) {
 void saveUserData(const UserData &data) {
     ofstream userFile("mpesa_data.txt");
     if (userFile.is_open()) {
-        userFile << data.pin << endl;
+        userFile << data.pinHash << endl;
         userFile << data.balance << endl;
         userFile << data.name << endl;
         userFile << data.phoneNumber << endl;
@@ -82,7 +83,18 @@ UserData loadUserData() {
     
     ifstream userFile("mpesa_data.txt");
     if (userFile.is_open()) {
-        userFile >> data.pin;
+        // The first line may be either a plaintext integer PIN (legacy format)
+        // or a hex hash (current format). Read it as a string and migrate
+        // transparently.
+        getline(userFile, data.pinHash);
+        if (!data.pinHash.empty() &&
+            std::all_of(data.pinHash.begin(), data.pinHash.end(), ::isdigit)) {
+            try {
+                data.pinHash = hashPin(std::stoi(data.pinHash));
+            } catch (...) {
+                // leave as-is; verifyPinHash will reject bad input
+            }
+        }
         userFile >> data.balance;
         userFile.ignore(numeric_limits<streamsize>::max(), '\n');
         
@@ -144,7 +156,7 @@ UserData loadUserData() {
 }
 
 void viewAccount(const UserData &userData) {
-    system("cls");  // Clear screen
+    clearScreen();
     cout << "\n=== Account Information ===" << endl;
     cout << "Name: " << (userData.name.empty() ? "Not set" : userData.name) << endl;
     cout << "Phone Number: " << (userData.phoneNumber.empty() ? "Not set" : userData.phoneNumber) << endl;
@@ -276,10 +288,8 @@ string generateTransactionID() {
 
 void initializeNewUser(UserData &userData) {
     cout << "\nLet's set up your M-PESA account!" << endl;
-    
+
     cout << "\nPlease enter your full name: ";
-    // Clear any previous input in the buffer
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
     getline(cin, userData.name);
     while (userData.name.empty() || userData.name.find_first_not_of(" ") == string::npos) {
         cout << "Name cannot be empty. Please enter your full name: ";
@@ -321,7 +331,7 @@ void initializeNewUser(UserData &userData) {
         }
         
         if (pin1 == pin2) {
-            userData.pin = pin1;
+            userData.pinHash = hashPin(pin1);
             break;
         } else {
             cout << "PINs do not match. Please try again." << endl;
@@ -358,7 +368,7 @@ void initializeNewUser(UserData &userData) {
 }
 
 void generateMiniStatement(const UserData &userData) {
-    system("cls");  // Clear screen
+    clearScreen();
     cout << "\n=== M-PESA Mini Statement ===" << endl;
     cout << "Phone Number: " << userData.phoneNumber << endl;
     cout << "Current Balance: " << userData.balance << " TZS" << endl;
