@@ -23,10 +23,10 @@ void clearScreen() {
 // FNV-1a 64-bit with a fixed salt. Not cryptographically secure — the goal is
 // only to keep casual readers of mpesa_data.txt from seeing the PIN directly.
 static uint64_t fnv1a64(const string &s) {
-    uint64_t hash = 1469598103934665603ULL;
+    uint64_t hash = 14695981039346656037ULL; // FNV-1a 64-bit offset basis
     for (unsigned char c : s) {
         hash ^= c;
-        hash *= 1099511628211ULL;
+        hash *= 1099511628211ULL;           // FNV-1a 64-bit prime
     }
     return hash;
 }
@@ -39,12 +39,21 @@ string hashPin(int pin) {
     return ss.str();
 }
 
+// Legacy data files stored the PIN as a plaintext integer (exactly four digits
+// for a valid PIN, 1000-9999). Current files store a 16-character hex hash.
+// Detect the legacy format by length + all-digits — a hash that happens to be
+// all decimal digits (about 1% of PINs) must NOT be misclassified as legacy,
+// which would make stoi() overflow and lock the user out.
+static bool looksLikeLegacyPlaintextPin(const string &s) {
+    return s.length() == 4 &&
+           all_of(s.begin(), s.end(), ::isdigit);
+}
+
 bool verifyPinHash(int pin, const string &storedHash) {
     if (storedHash.empty()) {
         return false;
     }
-    // Legacy data files stored the PIN in plaintext as an integer.
-    if (all_of(storedHash.begin(), storedHash.end(), ::isdigit)) {
+    if (looksLikeLegacyPlaintextPin(storedHash)) {
         try {
             return stoi(storedHash) == pin;
         } catch (...) {

@@ -83,11 +83,13 @@ UserData loadUserData() {
     
     ifstream userFile("mpesa_data.txt");
     if (userFile.is_open()) {
-        // The first line may be either a plaintext integer PIN (legacy format)
-        // or a hex hash (current format). Read it as a string and migrate
-        // transparently.
+        // The first line may be either a plaintext integer PIN (legacy format,
+        // exactly four digits for a valid PIN) or a 16-char hex hash (current
+        // format). Detecting legacy purely by isdigit() would misclassify any
+        // hash that happens to contain only decimal digits, so check the
+        // length too.
         getline(userFile, data.pinHash);
-        if (!data.pinHash.empty() &&
+        if (data.pinHash.length() == 4 &&
             std::all_of(data.pinHash.begin(), data.pinHash.end(), ::isdigit)) {
             try {
                 data.pinHash = hashPin(std::stoi(data.pinHash));

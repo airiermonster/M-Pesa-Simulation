@@ -45,10 +45,8 @@ string formatPhoneNumber(const string &input) {
 }
 
 string getNetwork(const string &phoneNumber) {
-    if (phoneNumber.length() < 3) {
-        return "Invalid Number";
-    }
-
+    // formatPhoneNumber already handles length validation and returns an
+    // empty string for anything too short to classify.
     string networkCode = formatPhoneNumber(phoneNumber);
     if (networkCode.empty()) {
         return "Invalid Number";

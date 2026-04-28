@@ -12,11 +12,12 @@ OBJS := $(SRCS:.cpp=.o)
 
 ifeq ($(OS),Windows_NT)
     BIN := mpesa_sim.exe
-    RM  := del /Q
 else
     BIN := mpesa_sim
-    RM  := rm -f
 endif
+# `make` on Windows is almost always invoked via MSYS2 / MinGW / Cygwin,
+# all of which ship GNU coreutils, so `rm -f` works everywhere.
+RM ?= rm -f
 
 .PHONY: all run clean
 

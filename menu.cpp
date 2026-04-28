@@ -29,7 +29,11 @@ void viewSettings(UserData &userData) {
             case 1: {
                 cout << "Enter current PIN: ";
                 int currentPin;
-                cin >> currentPin;
+                while (!(cin >> currentPin) || cin.peek() != '\n') {
+                    cout << "Invalid input. Please enter a numeric PIN: ";
+                    cin.clear();
+                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                }
                 if (verifyPinHash(currentPin, userData.pinHash)) {
                     cout << "Enter new PIN: ";
                     int newPin;

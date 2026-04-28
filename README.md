@@ -71,7 +71,7 @@ mpesa_sim.exe      # Windows
 On first launch the program walks you through account creation. Subsequent
 launches prompt for your PIN. The menu is numeric:
 
-```
+```text
 1.  Send Money            8.  Mobile Loans
 2.  Buy Airtime           9.  QR Payment
 3.  Withdraw Cash         10. Mini Statement
@@ -89,7 +89,7 @@ never ends up in commits.
 
 ## Project layout
 
-```
+```text
 mpesa.h            Public declarations (structs + function prototypes)
 main.cpp           Entry point, PIN verification and recovery
 menu.cpp           Main menu and Settings submenu
